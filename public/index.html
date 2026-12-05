@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Botworld Verification</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body {
+  background: #10131b;
+  color: white;
+  font-family: Arial, sans-serif;
+  min-height: 90vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#result {
+  font-size: 75px;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div>
+  <div id="result">...</div>
+  <h2 id="message">Checking account...</h2>
+</div>
+
+<script>
+async function verify() {
+  const tg = window.Telegram?.WebApp;
+
+  if (!tg || !tg.initData) {
+    document.getElementById("result").textContent = "!";
+    document.getElementById("message").textContent =
+      "Open through Botworld Telegram bot";
+    return;
+  }
+
+  tg.ready();
+  tg.expand();
+
+  let deviceId;
+
+  try {
+    deviceId = localStorage.getItem("botworld_device_token");
+
+    if (!deviceId) {
+      deviceId = crypto.randomUUID();
+      localStorage.setItem("botworld_device_token", deviceId);
+    }
+  } catch {
+    document.getElementById("message").textContent =
+      "Device storage unavailable";
+    return;
+  }
+
+  try {
+    const response = await fetch("/api/verify", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        initData: tg.initData,
+        deviceId: deviceId
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) throw new Error();
+
+    if (data.status === "verified") {
+      document.getElementById("result").textContent = "HI 👋";
+      document.getElementById("result").style.color = "#55e6a5";
+      document.getElementById("message").textContent =
+        "Account verified!";
+    } else {
+      document.getElementById("result").textContent = "NO ❌";
+      document.getElementById("result").style.color = "#ff6575";
+      document.getElementById("message").textContent =
+        "Multiple account match detected. Contact support for review.";
+    }
+  } catch {
+    document.getElementById("result").textContent = "!";
+    document.getElementById("message").textContent =
+      "Verification failed. Please try again.";
+  }
+}
+
+verify();
+</script>
+</body>
+</html>
